@@ -14,23 +14,21 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 import com.android.medusa.data.model.DeckAction
-import com.android.medusa.data.model.defaultActions
+import com.android.medusa.domain.action.ActionResult
 import com.android.medusa.ui.components.DeckButton
 import com.android.medusa.ui.components.EditTileDialog
+import com.android.medusa.ui.viewmodel.DeckViewModel
 
 @Composable
-fun DeckScreen() {
+fun DeckScreen(
+    viewModel: DeckViewModel
+) {
 
     val haptic = LocalHapticFeedback.current
 
-    // Observable tile collection
-    val actions = remember {
-        mutableStateListOf<DeckAction>().apply {
-            addAll(defaultActions)
-        }
-    }
+    // Observe tiles from Room through ViewModel
+    val actions by viewModel.actions.collectAsState()
 
     var lastAction by remember {
         mutableStateOf("Medusa is ready")
@@ -39,6 +37,7 @@ fun DeckScreen() {
     var selectedTile by remember {
         mutableStateOf<DeckAction?>(null)
     }
+    val actionResult by viewModel.actionResult.collectAsState()
 
     Column(
         modifier = Modifier
@@ -48,7 +47,6 @@ fun DeckScreen() {
     ) {
 
         // HEADER
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -58,6 +56,7 @@ fun DeckScreen() {
         ) {
 
             Column {
+
                 Text(
                     "MEDUSA",
                     color = Color.White,
@@ -80,7 +79,6 @@ fun DeckScreen() {
         }
 
         // DASHBOARD TITLE
-
         Text(
             "my deck.",
             color = Color.White,
@@ -97,7 +95,6 @@ fun DeckScreen() {
         Spacer(Modifier.height(22.dp))
 
         // LIVE TILE GRID
-
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.weight(1f),
@@ -109,9 +106,7 @@ fun DeckScreen() {
                 items = actions,
                 key = { it.id },
                 span = { action ->
-                    GridItemSpan(
-                        action.span.coerceIn(1, 3)
-                    )
+                    GridItemSpan(action.span.coerceIn(1, 3))
                 }
             ) { action ->
 
@@ -124,6 +119,7 @@ fun DeckScreen() {
                         )
 
                         lastAction = "${clicked.title} selected"
+                        viewModel.executeAction(clicked)
                     },
 
                     onLongClick = { tile ->
@@ -138,7 +134,6 @@ fun DeckScreen() {
         }
 
         // FOOTER
-
         HorizontalDivider(
             color = Color(0xFF29232F)
         )
@@ -159,9 +154,30 @@ fun DeckScreen() {
 
         Spacer(Modifier.height(8.dp))
     }
+    LaunchedEffect(actionResult) {
+        when (val result = actionResult) {
+            is ActionResult.Success -> {
+                lastAction = "Action completed"
+            }
+
+            is ActionResult.Failure -> {
+                lastAction = "Failed: ${result.message}"
+            }
+
+            is ActionResult.Message -> {
+                lastAction = result.text
+            }
+
+            null -> Unit
+        }
+
+
+
+
+
+    }
 
     // TILE EDITOR
-
     selectedTile?.let { tile ->
 
         EditTileDialog(
@@ -173,14 +189,9 @@ fun DeckScreen() {
 
             onSave = { updatedTile ->
 
-                val index = actions.indexOfFirst {
-                    it.id == updatedTile.id
-                }
+                viewModel.saveAction(updatedTile)
 
-                if (index != -1) {
-                    actions[index] = updatedTile
-                    lastAction = "${updatedTile.title} updated"
-                }
+                lastAction = "${updatedTile.title} updated"
 
                 selectedTile = null
             }

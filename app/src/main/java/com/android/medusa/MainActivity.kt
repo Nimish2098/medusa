@@ -1,42 +1,41 @@
+
 package com.android.medusa
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
 import com.android.medusa.data.local.MedusaDatabase
+import com.android.medusa.data.model.defaultActions
 import com.android.medusa.data.repository.DeckRepository
+import com.android.medusa.domain.action.ActionDispatcher
 import com.android.medusa.ui.screens.DeckScreen
-import kotlinx.coroutines.launch
+import com.android.medusa.ui.viewmodel.DeckViewModel
+import com.android.medusa.ui.viewmodel.DeckViewModelFactory
 
 class MainActivity : ComponentActivity() {
 
-        override fun onCreate(savedInstanceState: Bundle?) {
-            super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-            val database = MedusaDatabase.getDatabase(applicationContext)
-            val repository = DeckRepository(database.deckDao())
+        val database = MedusaDatabase.getDatabase(applicationContext)
+        val repository = DeckRepository(database.deckDao())
 
-            lifecycleScope.launch {
-                repository.initialize()
+        val actionDispatcher = ActionDispatcher(applicationContext)
 
-                repository.actions.collect { actions ->
-                    Log.d("MEDUSA_DB", "Loaded tiles: ${actions.size}")
+        val factory = DeckViewModelFactory(
+            repository = repository,
+            defaultActions = defaultActions,
+            actionDispatcher = actionDispatcher
+        )
 
-                    actions.forEach {
-                        Log.d(
-                            "MEDUSA_DB",
-                            "${it.id}: ${it.title}, position=${it.position}"
-                        )
-                    }
-                }
-            }
-            setContent {
-                DeckScreen()
-            }
+        val viewModel = ViewModelProvider(
+            this,
+            factory
+        )[DeckViewModel::class.java]
+
+        setContent {
+            DeckScreen(viewModel = viewModel)
         }
     }
-
-
-
+}

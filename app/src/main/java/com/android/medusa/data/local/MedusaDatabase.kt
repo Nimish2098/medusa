@@ -1,3 +1,4 @@
+
 package com.android.medusa.data.local
 
 import android.content.Context
@@ -8,7 +9,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [DeckEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class MedusaDatabase : RoomDatabase() {
 

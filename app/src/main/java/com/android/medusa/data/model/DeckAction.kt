@@ -2,6 +2,8 @@ package com.android.medusa.data.model
 
 
 
+
+
 data class DeckAction(
     val id: Int,
     val title: String,
@@ -9,10 +11,15 @@ data class DeckAction(
     val description: String,
     val color: Long,
     val span: Int = 1,
-    val actionType: ActionType = ActionType.NONE,
-    val actionPayload: String = "",
+
+    // Action configuration
+    val actionType: ActionType = ActionType.OPEN_URL,
+    val actionPayload: String = "https://www.google.com",
+
+    // Dashboard ordering
     val position: Int = 0
 )
+
 
 val defaultActions = listOf(
     DeckAction(
